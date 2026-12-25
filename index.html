@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>App Builder</title>
+<meta name="claude:search" content="An AI app and website builder. Type a description, see a working preview, ask for changes, undo, and copy the code. A simple Lovable-style tool.">
+<style>
+:root{box-sizing:border-box;--bg:#eef1f8;--panel:#fff;--ink:#17203a;--line:#c5cde0;--accent:#3443c9;--on:#fff;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10162a;--panel:#19213b;--ink:#e8ecf8;--line:#35406a;--accent:#9aa6ff;--on:#10162a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10162a;--panel:#19213b;--ink:#e8ecf8;--line:#35406a;--accent:#9aa6ff;--on:#10162a;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:16px}
+h1{margin:0 0 8px;font-size:1.6rem}
+textarea{width:100%;min-height:96px;padding:12px;font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{font:inherit;padding:9px 14px;border-radius:8px;border:2px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+button.main{background:var(--accent);color:var(--on)}
+button:disabled{opacity:.4;cursor:default}
+iframe{width:100%;height:60vh;border:2px solid var(--line);border-radius:10px;background:#fff}
+input{font:inherit;padding:9px;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:8px}
+iframe.phone{display:block;max-width:390px;margin:auto}
+pre{overflow:auto;max-height:40vh;background:var(--panel);padding:12px;border-radius:10px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>EasyMake</h1>
+<form id="login" class="row">
+<input id="email" type="email" placeholder="Email" aria-label="Email" required>
+<input id="pass" type="password" placeholder="Password (6 or more)" aria-label="Password" minlength="6" required>
+<button class="main" value="in">Log in</button>
+<button value="up">Create account</button>
+</form>
+<div class="row"><button id="out" hidden>Log out</button></div>
+<p>What do you want to make? Tap an idea or type your own, then press Build.</p>
+<div class="row" id="ideas">
+<button data-t="A website for my shop with products, prices, location and a WhatsApp order button. My shop is called ">Shop website</button>
+<button data-t="A booking page where customers pick a service, day and time. My business is called ">Booking page</button>
+<button data-t="An invitation page with date, time, place and directions. The event is ">Invitation</button>
+<button data-t="A simple to-do list app with big buttons.">To-do list</button>
+</div>
+<textarea id="ask" aria-label="Describe your app or the change you want" placeholder="Describe your app, e.g. a website for my barber shop with prices and opening hours"></textarea>
+<div class="row">
+<button class="main" id="build">Build</button>
+<button id="stop" disabled>Stop</button>
+<button id="undo" disabled>Undo</button>
+<button id="fresh">Start over</button>
+<button id="copy" disabled>Copy code</button>
+</div>
+<div class="row" id="quick">
+<button data-t="Make it look more beautiful and modern.">Make it prettier</button>
+<button data-t="Change the colors to a different, pleasing set.">New colors</button>
+<button data-t="Make the text and buttons bigger and easier to use on a phone.">Bigger text</button>
+</div>
+<div class="row"><button class="main" id="fix" hidden>Something broke. Fix it</button></div>
+<p id="status" role="status">Your preview will appear below.</p>
+<div class="row">
+<input id="name" aria-label="Project name" placeholder="Project name">
+<button id="save">Save project</button>
+<button id="phone">Phone view</button>
+</div>
+<div class="row" id="saved"></div>
+<iframe id="view" sandbox="allow-scripts allow-forms" title="Preview of your app"></iframe>
+<details><summary>See the code</summary><pre id="code"></pre></details>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let code="",history=[],ctl=null,bug="";
+addEventListener("message",e=>{
+  if(e.source!==$("view").contentWindow||!e.data?.bug)return;
+  bug=String(e.data.bug).slice(0,300);$("fix").hidden=false;
+});
+try{code=localStorage.getItem("app")||""}catch(e){}
+function show(){
+  bug="";$("fix").hidden=true;
+  const spy="<script>onerror=function(m){parent.postMessage({bug:String(m)},'*')}<\/script>";
+  $("view").srcdoc=code&&(/<head[^>]*>/i.test(code)?code.replace(/<head[^>]*>/i,h=>h+spy):spy+code);$("code").textContent=code;
+  $("copy").disabled=!code;$("undo").disabled=!history.length||!!ctl;
+  $("build").textContent=code?"Make change":"Build";
+  $("ideas").hidden=!!code;$("quick").hidden=!code;
+  $("ideas").style.display=code?"none":"";$("quick").style.display=code?"":"none";
+  try{localStorage.setItem("app",code)}catch(e){}
+}
+show();
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+$("build").onclick=async()=>{
+  const want=$("ask").value.trim();
+  if(!want){$("status").textContent="Type what you want first.";return}
+  ctl=new AbortController();
+  $("build").disabled=$("fresh").disabled=$("undo").disabled=true;$("stop").disabled=false;
+  $("status").textContent="Building. This can take a minute.";
+  try{
+    const {data:{session}}=await db.auth.getSession();
+    if(!session)throw{msg:"Log in first."};
+    const res=await fetch("/api/build",{method:"POST",signal:ctl.signal,headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token},body:JSON.stringify({want,code})});
+    const out=await res.json().catch(()=>({}));
+    if(!res.ok)throw{msg:out.error||"The build failed. Try again."};
+    const next=out.code;
+    history.push(code);code=next;$("ask").value="";
+    $("status").textContent="Done. Type a change to improve it.";
+  }catch(e){
+    $("status").textContent=ctl.signal.aborted?"Stopped.":e.msg||"The build failed. Try again.";
+  }
+  ctl=null;$("build").disabled=$("fresh").disabled=false;$("stop").disabled=true;show();
+};
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
+  if(ctl)return;
+  $("ask").value=b.dataset.t;
+  if(b.parentElement.id==="quick")$("build").click();else $("ask").focus();
+});
+$("fix").onclick=()=>{
+  if(ctl)return;
+  $("ask").value="Fix this error without changing anything else: "+bug;
+  $("build").click();
+};
+let projects={};
+function list(){
+  $("saved").replaceChildren(...Object.keys(projects).map(n=>{
+    const b=document.createElement("button");b.textContent="Open "+n;
+    b.onclick=()=>{if(ctl)return;if(code)history.push(code);code=projects[n];$("name").value=n;show();$("status").textContent="Opened "+n+". Undo goes back."};
+    return b;
+  }));
+}
+async function load(){
+  const {data,error}=await db.from("projects").select("name,code");
+  if(error){$("status").textContent="Couldn’t load your projects.";return}
+  projects=Object.fromEntries((data||[]).map(p=>[p.name,p.code]));list();
+}
+db.auth.onAuthStateChange((_,session)=>{
+  $("login").style.display=session?"none":"";$("out").hidden=!session;
+  if(session)setTimeout(load);else{projects={};list()}
+});
+$("login").onsubmit=async e=>{
+  e.preventDefault();
+  const who={email:$("email").value,password:$("pass").value};
+  const {data,error}=e.submitter?.value==="up"?await db.auth.signUp(who):await db.auth.signInWithPassword(who);
+  $("status").textContent=error?error.message:data.session?"You’re logged in.":"Check your email to confirm, then log in.";
+};
+$("out").onclick=async()=>{await db.auth.signOut();code="";history=[];try{localStorage.removeItem("app")}catch(e){}show()};
+$("save").onclick=async()=>{
+  const n=$("name").value.trim();
+  if(!code||!n){$("status").textContent="Build something and give it a name first.";return}
+  const {error}=await db.from("projects").upsert({name:n,code},{onConflict:"user_id,name"});
+  if(error){$("status").textContent="Not saved. Check that you’re logged in.";return}
+  $("status").textContent="Saved to your account.";load();
+};
+$("phone").onclick=()=>{
+  const on=$("view").classList.toggle("phone");
+  $("phone").textContent=on?"Wide view":"Phone view";
+};
+$("stop").onclick=()=>ctl?.abort();
+$("undo").onclick=()=>{code=history.pop();show()};
+$("fresh").onclick=()=>{if(code)history.push(code);code="";show();$("status").textContent="Cleared. Undo brings it back."};
+$("copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(code);$("status").textContent="Code copied."}
+  catch(e){$("status").textContent="Copy failed. Open “See the code” and select it."}
+};
+</script>
+</body>
+</html>

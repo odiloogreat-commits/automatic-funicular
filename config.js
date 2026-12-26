@@ -151,3 +151,10 @@ addEventListener("DOMContentLoaded",()=>{
   const invite=link("https://wa.me/?text="+encodeURIComponent("Build your own app or website with EasyMake: "+location.origin),"Invite friends to EasyMake on WhatsApp");
   el("saved").before(show,box,invite);
 });
+// Owner name at the bottom
+addEventListener("DOMContentLoaded",()=>setTimeout(()=>{
+  const p=document.createElement("p");
+  p.textContent="Owned by Great Odiloo";
+  p.style.cssText="text-align:center;margin:24px 0;font-weight:bold";
+  document.querySelector("main").append(p);
+}));

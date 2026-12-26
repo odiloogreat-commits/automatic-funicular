@@ -132,3 +132,22 @@ addEventListener("DOMContentLoaded",()=>{
     el("name").value=name;say("Copied as "+name+".");load();
   });
 });
+// Sharing links
+addEventListener("DOMContentLoaded",()=>{
+  const el=id=>document.getElementById(id);
+  const box=document.createElement("div");
+  const link=(href,text)=>{const a=document.createElement("a");a.href=href;a.textContent=text;a.target="_blank";a.rel="noopener";a.style.cssText="display:block;margin:8px 0;word-break:break-all;color:var(--accent)";return a};
+  const show=document.createElement("button");
+  show.textContent="Show my link";
+  show.onclick=async()=>{
+    const name=el("name").value.trim();
+    box.replaceChildren();
+    if(!name){el("status").textContent="Open a project or type its name first.";return}
+    const {data,error}=await db.from("published").select("id").eq("name",name).maybeSingle();
+    if(error||!data){box.textContent="No link found. Log in, then tap Publish.";return}
+    const url=location.origin+"/api/view?id="+data.id;
+    box.append(link(url,url),link("https://wa.me/?text="+encodeURIComponent(url),"Send this app on WhatsApp"));
+  };
+  const invite=link("https://wa.me/?text="+encodeURIComponent("Build your own app or website with EasyMake: "+location.origin),"Invite friends to EasyMake on WhatsApp");
+  el("saved").before(show,box,invite);
+});

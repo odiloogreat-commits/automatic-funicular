@@ -108,3 +108,27 @@ addEventListener("DOMContentLoaded",()=>{
   extra.append(el("copy"),el("phone"),...found);
   el("saved").after(more,extra);
 });
+// Unpublish, copy, guide and terms
+addEventListener("DOMContentLoaded",()=>{
+  const el=id=>document.getElementById(id);
+  const say=t=>el("status").textContent=t;
+  const section=(title,html)=>{const d=document.createElement("details");d.innerHTML="<summary>"+title+"</summary>"+html;document.querySelector("main").append(d);return d};
+  section("How to use","<p>1. Tap an idea or describe your app. 2. Tap Build. 3. Make one change at a time. 4. Name it and Save. 5. Publish and share the link.</p>");
+  section("Terms","<p>Don’t publish scams, false, harmful or illegal content, or other people’s work or private details. Check every app before sharing. AI can make mistakes. Pages that break these rules may be removed.</p>");
+  const box=section("Project tools","");
+  const add=(text,run)=>{const b=document.createElement("button");b.textContent=text;b.onclick=run;box.append(b," ")};
+  add("Unpublish",async()=>{
+    const name=el("name").value.trim();
+    if(!name){say("Type the project name first.");return}
+    const {data,error}=await db.from("published").delete().eq("name",name).select("id");
+    say(error?"Not unpublished. Try again.":data.length?"Unpublished "+name+". The link no longer works.":"No published app has that name.");
+  });
+  add("Copy project",async()=>{
+    if(!code){say("Open a project first.");return}
+    const name=prompt("Name for the copy")?.trim();
+    if(!name)return;
+    const {error}=await db.from("projects").insert({name,code});
+    if(error){say("Not copied. Use a new name and check you’re logged in.");return}
+    el("name").value=name;say("Copied as "+name+".");load();
+  });
+});

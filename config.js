@@ -23,3 +23,21 @@ addEventListener("DOMContentLoaded",()=>{
     el("status").textContent="Published. Anyone with the link can open it.";
   };
 });
+// Delete button and privacy notice
+addEventListener("DOMContentLoaded",()=>{
+  const el=id=>document.getElementById(id);
+  const del=document.createElement("button");
+  del.textContent="Delete project";
+  el("save").after(del);
+  del.onclick=async()=>{
+    const name=el("name").value.trim();
+    if(!name||!confirm("Delete "+name+" and its published link?"))return;
+    const a=await db.from("published").delete().eq("name",name);
+    const b=a.error?a:await db.from("projects").delete().eq("name",name);
+    el("status").textContent=b.error?"Not deleted. Check that you’re logged in.":"Deleted "+name+".";
+    if(!b.error){el("name").value="";load()}
+  };
+  const note=document.createElement("details");
+  note.innerHTML="<summary>Privacy</summary><p>EasyMake stores your email, saved projects and published apps. What you type to build is sent to Google’s AI, which may use it to improve its products. Don’t enter private information. Published apps can be opened by anyone with the link.</p>";
+  document.querySelector("main").append(note);
+});

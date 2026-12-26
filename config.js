@@ -158,3 +158,26 @@ addEventListener("DOMContentLoaded",()=>setTimeout(()=>{
   p.style.cssText="text-align:center;margin:24px 0;font-weight:bold";
   document.querySelector("main").append(p);
 }));
+// Show uploaded photo
+addEventListener("DOMContentLoaded",()=>{
+  const el=id=>document.getElementById(id);
+  const box=document.createElement("div");
+  el("status").after(box);
+  new MutationObserver(()=>{
+    if(!el("status").textContent.startsWith("Photo ready"))return;
+    const url=(el("ask").value.match(/https:\/\/\S+\/photos\/\S+\.jpg/g)||[]).pop();
+    if(!url)return;
+    const img=document.createElement("img");
+    img.src=url;img.alt="Your photo";img.style.cssText="max-width:100%;max-height:220px;border-radius:10px;display:block;margin:8px 0";
+    const put=document.createElement("button");
+    put.textContent="Put photo at top of app";
+    put.onclick=()=>{
+      if(!/<body[^>]*>/i.test(code)){el("status").textContent="Build or open an app first.";return}
+      history.push(code);
+      code=code.replace(/<body[^>]*>/i,h=>h+'<img src="'+url+'" alt="Photo" style="display:block;width:100%;max-height:320px;object-fit:contain">');
+      el("ask").value="";show();box.replaceChildren();
+      el("status").textContent="Photo added. Tap Save project, then Publish.";
+    };
+    box.replaceChildren(img,put);
+  }).observe(el("status"),{childList:true});
+});

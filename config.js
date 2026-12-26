@@ -41,3 +41,23 @@ addEventListener("DOMContentLoaded",()=>{
   note.innerHTML="<summary>Privacy</summary><p>EasyMake stores your email, saved projects and published apps. What you type to build is sent to Google’s AI, which may use it to improve its products. Don’t enter private information. Published apps can be opened by anyone with the link.</p>";
   document.querySelector("main").append(note);
 });
+// Extra functions
+addEventListener("DOMContentLoaded",()=>{
+  const el=id=>document.getElementById(id);
+  const add=(parent,text,run)=>{const b=document.createElement("button");b.textContent=text;b.onclick=run;parent.append(b);return b};
+  for(const [label,text] of [["Restaurant","A restaurant website with a menu, prices in naira and a WhatsApp order button. It is called "],["Church","A church website with service times, events, location and contact. It is called "],["School","A school website with classes, admission steps and contact. It is called "]])
+    add(el("ideas"),label,()=>{el("ask").value=text;el("ask").focus()});
+  for(const [label,text] of [["Add WhatsApp button","Add a WhatsApp contact button. Show a clear placeholder number for me to change."],["Add map link","Add a button that opens the business address in Google Maps."]])
+    add(el("quick"),label,()=>{if(el("build").disabled)return;el("ask").value=text;el("build").click()});
+  const tools=document.createElement("div");tools.className="row";el("view").before(tools);
+  add(tools,"Full screen",()=>{
+    if(!code){el("status").textContent="Build something first.";return}
+    el("view").requestFullscreen?.();
+  });
+  add(tools,"Download app",()=>{
+    if(!code){el("status").textContent="Build something first.";return}
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([code],{type:"text/html"}));
+    a.download=(el("name").value.trim()||"my-app")+".html";a.click();
+  });
+});

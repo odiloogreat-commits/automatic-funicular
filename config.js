@@ -1,2 +1,25 @@
 const SUPABASE_URL="https://xuhlqugtsuatmisphsnn.supabase.co";
 const SUPABASE_KEY="sb_publishable_zX5apCW-MCspTwhaSfgIIA_Dz4yl3_z";
+// Publish button
+addEventListener("DOMContentLoaded",()=>{
+  const el=id=>document.getElementById(id);
+  const button=document.createElement("button");
+  button.textContent="Publish";button.className="main";
+  const box=document.createElement("p");
+  el("save").after(button);el("saved").before(box);
+  button.onclick=async()=>{
+    const name=el("name").value.trim();
+    if(!code||!name){el("status").textContent="Build something and give it a name first.";return}
+    box.replaceChildren();el("status").textContent="Publishing…";
+    const {data,error}=await db.from("published").upsert({name,code},{onConflict:"user_id,name"}).select("id").single();
+    if(error){el("status").textContent="Not published. Check that you’re logged in.";return}
+    const url=location.origin+"/api/view?id="+data.id;
+    for(const [href,text] of [[url,url],["https://wa.me/?text="+encodeURIComponent(url),"Share on WhatsApp"]]){
+      const a=document.createElement("a");
+      a.href=href;a.textContent=text;a.target="_blank";a.rel="noopener";
+      a.style.cssText="display:block;margin:8px 0;word-break:break-all;color:var(--accent)";
+      box.append(a);
+    }
+    el("status").textContent="Published. Anyone with the link can open it.";
+  };
+});

@@ -10,7 +10,7 @@ export default async function handler(req,res){
   if(!check.ok)return fail(401,"Log in again.");
   if(await check.json()!==true)return fail(429,"You’ve used today’s builds. Try again tomorrow.");
   const body=JSON.stringify({
-    systemInstruction:{parts:[{text:"You build web apps. Reply with ONLY one complete, self-contained, mobile-friendly HTML file. No explanation."}]},
+    systemInstruction:{parts:[{text:"You build web apps. Reply with ONLY one complete, self-contained, mobile-friendly HTML file. No explanation. The app runs in a sandbox: wrap every use of localStorage or sessionStorage in try/catch and keep working without it."}]},
     contents:[{role:"user",parts:[{text:want+(code?"\n\nChange this file and return all of it:\n"+code:"")}]}],
     generationConfig:{maxOutputTokens:32000}});
   let r;

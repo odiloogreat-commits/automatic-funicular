@@ -61,3 +61,50 @@ addEventListener("DOMContentLoaded",()=>{
     a.download=(el("name").value.trim()||"my-app")+".html";a.click();
   });
 });
+// Photos, change words and a simpler screen
+addEventListener("DOMContentLoaded",()=>{
+  const el=id=>document.getElementById(id);
+  const say=t=>el("status").textContent=t;
+  const make=(text,run)=>{const b=document.createElement("button");b.textContent=text;b.onclick=run;return b};
+  const pick=document.createElement("input");pick.type="file";pick.accept="image/*";pick.hidden=true;
+  const photo=make("Add photo",()=>pick.click());
+  const words=make("Change words",()=>{
+    if(!code){say("Build something first.");return}
+    const old=prompt("Type the exact words or number to change");
+    if(!old)return;
+    const count=code.split(old).length-1;
+    if(!count){say("I couldn’t find those words. Check the spelling and capital letters.");return}
+    const next=prompt("Found "+count+". Change to:");
+    if(next===null)return;
+    history.push(code);code=code.split(old).join(next.replace(/[<>]/g,""));show();
+    say("Changed. Tap Save project to keep it.");
+  });
+  pick.onchange=async()=>{
+    const file=pick.files[0];pick.value="";
+    if(!file)return;
+    try{
+      const {data:{session}}=await db.auth.getSession();
+      if(!session){say("Log in first.");return}
+      say("Uploading photo…");
+      const img=await createImageBitmap(file),scale=Math.min(1,1000/Math.max(img.width,img.height));
+      const c=document.createElement("canvas");c.width=img.width*scale;c.height=img.height*scale;
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      const blob=await new Promise(done=>c.toBlob(done,"image/jpeg",0.8));
+      const path=session.user.id+"/"+Date.now()+".jpg";
+      const {error}=await db.storage.from("photos").upload(path,blob,{contentType:"image/jpeg"});
+      if(error)throw error;
+      const url=db.storage.from("photos").getPublicUrl(path).data.publicUrl;
+      el("ask").value+=(el("ask").value?"\n":"")+"Use this photo as my logo: "+url;
+      say("Photo ready. Change the word “logo” if it’s something else, then tap the blue button.");
+    }catch(e){say("Photo not uploaded. Try a different picture.")}
+  };
+  const row=document.createElement("div");row.className="row";row.append(photo,words,pick);
+  el("ask").after(row);
+  el("status").after(el("view"));
+  const extra=document.createElement("div");extra.className="row";extra.style.display="none";
+  const more=make("More",()=>{const open=extra.style.display==="none";extra.style.display=open?"":"none";more.textContent=open?"Less":"More"});
+  const hide=["Delete project","Full screen","Download app"];
+  const found=[...document.querySelectorAll("button")].filter(b=>hide.includes(b.textContent));
+  extra.append(el("copy"),el("phone"),...found);
+  el("saved").after(more,extra);
+});

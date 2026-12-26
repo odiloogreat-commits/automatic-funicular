@@ -23,5 +23,7 @@ export default async function handler(req,res){
   const c=out.candidates?.[0];
   if(c?.finishReason!=="STOP")return fail(502,"The app didn’t come out complete. Try something simpler.");
   const text=(c.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
-  res.status(200).json({code:text.replace(/^[\s\S]*?```(?:html)?\s*/,"").replace(/```[\s\S]*$/,"").trim()});
+  const app=text.replace(/^[\s\S]*?```(?:html)?\s*/,"").replace(/```[\s\S]*$/,"").trim();
+  if(!/<\/html>/i.test(app))return fail(502,"The AI sent words instead of an app. Your app is unchanged. Try again.");
+  res.status(200).json({code:app});;
 }

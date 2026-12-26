@@ -9,12 +9,15 @@ export default async function handler(req,res){
   const check=await fetch(SUPABASE_URL+"/rest/v1/rpc/take_build",{method:"POST",headers:{apikey:SUPABASE_KEY,authorization:req.headers.authorization||"","content-type":"application/json"},body:"{}"});
   if(!check.ok)return fail(401,"Log in again.");
   if(await check.json()!==true)return fail(429,"You’ve used today’s builds. Try again tomorrow.");
-  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",{method:"POST",
-    headers:{"x-goog-api-key":GEMINI_API_KEY,"content-type":"application/json"},
-    body:JSON.stringify({
-      systemInstruction:{parts:[{text:"You build web apps. Reply with ONLY one complete, self-contained, mobile-friendly HTML file. No explanation."}]},
-      contents:[{role:"user",parts:[{text:want+(code?"\n\nChange this file and return all of it:\n"+code:"")}]}],
-      generationConfig:{maxOutputTokens:32000}})});
+  const body=JSON.stringify({
+    systemInstruction:{parts:[{text:"You build web apps. Reply with ONLY one complete, self-contained, mobile-friendly HTML file. No explanation."}]},
+    contents:[{role:"user",parts:[{text:want+(code?"\n\nChange this file and return all of it:\n"+code:"")}]}],
+    generationConfig:{maxOutputTokens:32000}});
+  let r;
+  for(const model of ["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite"]){
+    r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"x-goog-api-key":GEMINI_API_KEY,"content-type":"application/json"},body});
+    if(r.ok)break;
+  }
   if(!r.ok)return fail(502,"AI error "+r.status+". Try again later.");
   const out=await r.json();
   const c=out.candidates?.[0];

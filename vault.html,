@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Vault</title>
+<style>body{font:16px system-ui;max-width:600px;margin:auto;padding:16px}input,button{font:inherit;padding:10px;margin:4px 0;box-sizing:border-box;max-width:100%}input{width:100%}</style>
+<h1>My Vault</h1>
+<p>Files are locked on your phone with your secret phrase. If you forget it, they cannot be recovered. File and folder names are not hidden. 5 MB per file.</p>
+<input id="pass" type="password" placeholder="Secret phrase (12 or more characters)">
+<input id="folder" placeholder="Folder name, e.g. Emails" value="Documents">
+<input id="file" type="file"><button id="add">Save file</button> <button id="show">Open folder</button>
+<p id="msg"></p><div id="list"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db=supabase.createClient("https://xuhlqugtsuatmisphsnn.supabase.co","sb_publishable_zX5apCW-MCspTwhaSfgIIA_Dz4yl3_z");
+const el=id=>document.getElementById(id),say=t=>el("msg").textContent=t,store=()=>db.storage.from("vault");
+async function user(){
+  const {data:{session}}=await db.auth.getSession();
+  if(!session)say("Log in on the EasyMake home page first, then come back.");
+  return session?.user.id;
+}
+const dir=id=>id+"/"+(el("folder").value.replace(/[^a-z0-9 _-]/gi,"").trim()||"Documents");
+async function key(id){
+  const p=el("pass").value;
+  if(p.length<12){say("Type a secret phrase of 12 or more characters.");return}
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(p),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt:new TextEncoder().encode(id),iterations:310000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+el("add").onclick=async()=>{
+  const id=await user(),f=el("file").files[0];
+  if(!id)return;
+  if(!f||f.size>5000000){say("Choose a file under 5 MB.");return}
+  const k=await key(id);if(!k)return;
+  say("Locking and saving…");
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const locked=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,await f.arrayBuffer());
+  const name=Date.now()+"_"+f.name.replace(/[^a-z0-9._-]/gi,"_");
+  const {error}=await store().upload(dir(id)+"/"+name,new Blob([iv,locked]));
+  say(error?"Not saved. Try again.":"Saved.");if(!error)list();
+};
+async function list(){
+  const id=await user();if(!id)return;
+  const path=dir(id),{data,error}=await store().list(path,{limit:100});
+  el("list").replaceChildren();
+  if(error){say("Couldn’t open the folder.");return}
+  if(!data.length)say("This folder is empty.");
+  for(const f of data){
+    const row=document.createElement("p"),name=f.name.replace(/^\d+_/,"");
+    const open=document.createElement("button"),del=document.createElement("button");
+    open.textContent="Download";del.textContent="Delete";
+    open.onclick=async()=>{
+      const k=await key(id);if(!k)return;
+      try{
+        const got=await store().download(path+"/"+f.name);
+        const bytes=await got.data.arrayBuffer();
+        const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12)},k,bytes.slice(12));
+        const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([plain]));a.download=name;a.click();
+        say("Downloaded "+name);
+      }catch(e){say("Wrong secret phrase, or the download failed.")}
+    };
+    del.onclick=async()=>{if(confirm("Delete "+name+"?")){await store().remove([path+"/"+f.name]);list()}};
+    row.append(name+" ",open," ",del);el("list").append(row);
+  }
+}
+el("show").onclick=list;
+</script>

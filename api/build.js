@@ -17,13 +17,14 @@ export default async function handler(req,res){
     contents:[{role:"user",parts:[{text:edit?"REQUEST:\n"+want+"\n\nFILE:\n"+code:want}]}],
     generationConfig:{maxOutputTokens:65000,...(edit&&{responseMimeType:"application/json",
       responseSchema:{type:"ARRAY",items:{type:"OBJECT",properties:{find:{type:"STRING"},replace:{type:"STRING"}},required:["find","replace"]}}})}});
-  let r;    for(const [i,model] of ["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.6-flash"].entries()){
-    for(const [i,model] of ["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.6-flash"].entries()){
-      {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_API_KEY},body});
-    if(r.ok)break;
-       if(i<4)await new Promise(done=>setTimeout(done,2000*(i+1))); }
-  if(!r.ok)return fail(502,"AI error "+r.status+". Try again later.");
-  const out=await r.json();
+      let r;
+    const models=["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.6-flash"];
+    for(let i=0;i<models.length;i++){
+      r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+models[i]+":generateContent",
+        {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_API_KEY},body});
+      if(r.ok)break;
+      if(i<4)await new Promise(done=>setTimeout(done,2000*(i+1)));
+    }
   const c=out.candidates?.[0];
   if(c?.finishReason!=="STOP")return fail(502,"The AI didn’t finish. Your app is unchanged.");
   const text=(c.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");

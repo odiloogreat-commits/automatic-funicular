@@ -18,7 +18,7 @@ export default async function handler(req,res){
     generationConfig:{maxOutputTokens:65000,...(edit&&{responseMimeType:"application/json",
       responseSchema:{type:"ARRAY",items:{type:"OBJECT",properties:{find:{type:"STRING"},replace:{type:"STRING"}},required:["find","replace"]}}})}});
   let r;    for(const [i,model] of ["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.6-flash"].entries()){
-    r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",
+    for(const [i,model] of ["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.6-flash"].entries()){
       {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_API_KEY},body});
     if(r.ok)break;
   }

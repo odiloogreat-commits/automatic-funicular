@@ -4,7 +4,7 @@ export default async function handler(req,res){
   if(req.method!=="POST")return fail(405,"Use POST.");
   const {SUPABASE_URL,SUPABASE_KEY,GEMINI_API_KEY}=process.env;
   const {want,code=""}=req.body||{};
-  if(typeof want!=="string"||!want.trim()||want.length>30000||typeof code!=="string"||code.length>200000)
+  if(typeof want!=="string"||!want.trim()||want.length>50000||typeof code!=="string"||code.length>200000)
     return fail(400,"Your request is empty or too long.");
   const check=await fetch(SUPABASE_URL+"/rest/v1/rpc/take_build",{method:"POST",headers:{apikey:SUPABASE_KEY,authorization:req.headers.authorization||"","content-type":"application/json"},body:"{}"});
   if(!check.ok)return fail(401,"Log in again.");

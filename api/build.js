@@ -1,5 +1,12 @@
 export const config={maxDuration:300};
 export default async function handler(req,res){
+  try{ await run(req,res); }
+  catch(e){
+    console.error(e);
+    res.status(500).json({error:"Server error: "+e.message});
+  }
+}
+async function run(req,res){
   const fail=(n,error)=>res.status(n).json({error});
   if(req.method!=="POST")return fail(405,"Use POST.");
   const {SUPABASE_URL,SUPABASE_KEY,GEMINI_API_KEY}=process.env;
